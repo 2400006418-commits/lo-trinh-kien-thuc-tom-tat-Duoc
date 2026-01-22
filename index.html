@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lộ Trình Dược Sĩ - Ôn Tập Toàn Diện</title>
+    
+    <!-- 1. Thư viện Tailwind CSS để trang trí giao diện đẹp mắt -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 2. Thư viện React để chạy logic ứng dụng -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 3. Babel để trình duyệt hiểu được mã React -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- 4. Một số hiệu ứng chuyển động -->
+    <style>
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(-5%); }
+            50% { transform: translateY(5%); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 3s infinite ease-in-out;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- ICON COMPONENTS (Thay thế cho thư viện Lucide để chạy độc lập) ---
+        const IconBase = ({ children, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const Book = (props) => <IconBase {...props}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></IconBase>;
+        const Beaker = (props) => <IconBase {...props}><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></IconBase>;
+        const Brain = (props) => <IconBase {...props}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></IconBase>;
+        const GraduationCap = (props) => <IconBase {...props}><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></IconBase>;
+        const ChevronRight = (props) => <IconBase {...props}><path d="m9 18 6-6-6-6"/></IconBase>;
+        const RefreshCw = (props) => <IconBase {...props}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></IconBase>;
+        const AlertCircle = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></IconBase>;
+        const CheckCircle = (props) => <IconBase {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconBase>;
+        const XCircle = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></IconBase>;
+        const ArrowLeft = (props) => <IconBase {...props}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></IconBase>;
+        const Lightbulb = (props) => <IconBase {...props}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2.4 1.5-3.8 0-3.2-2.7-6-6-6s-6 2.8-6 6c0 1.4.5 2.8 1.5 3.8.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></IconBase>;
+
+        // --- DATA SOURCE (Dữ liệu đã bao gồm phần Explain) ---
+        const PHARMACY_DATA = [
+          {
+            id: 'phase1',
+            title: 'GIAI ĐOẠN CƠ SỞ (NĂM 1 - 2)',
+            description: 'Xây dựng nền tảng khoa học cơ bản cho ngành Dược.',
+            color: 'blue',
+            subjects: [
+              {
+                id: 's1',
+                name: 'Hóa Đại cương & Vô cơ',
+                theory: ['Cấu tạo nguyên tử, Phức chất', 'Dung dịch đệm, pH', 'Tính chất kim loại/phi kim y dược'],
+                practice: ['Chuẩn độ axit-bazo', 'Định tính ion'],
+                keyPoint: 'Ý nghĩa áp suất thẩm thấu (dịch truyền), pH đệm (thuốc nhỏ mắt).',
+                resource: 'Giáo trình Hóa Đại cương - Bộ Y Tế',
+                quiz: [
+                  { q: 'Vai trò của dung dịch đệm trong thuốc nhỏ mắt?', a: 'Giữ pH ổn định, tránh kích ứng.', explain: 'Mắt rất nhạy cảm với sự thay đổi pH. Hệ đệm giúp duy trì pH thuốc gần với pH nước mắt (~7.4) để giảm kích ứng và đảm bảo độ bền hoạt chất.' },
+                  { q: 'Phenolphthalein đổi màu ở khoảng pH nào?', a: '8-10 (Không màu sang Hồng).', explain: 'Đây là chỉ thị màu phổ biến trong chuẩn độ acid-base. Trong môi trường kiềm (pH > 8), nó chuyển sang màu hồng.' },
+                  { q: 'Áp suất thẩm thấu của dịch truyền cần đẳng trương với?', a: 'Huyết tương.', explain: 'Dịch truyền phải đẳng trương với huyết tương để tránh hiện tượng teo hồng cầu (ưu trương) hoặc vỡ hồng cầu (nhược trương).' },
+                  { q: 'Dụng cụ lấy chính xác thể tích mẫu khi chuẩn độ?', a: 'Pipet bầu.', explain: 'Pipet bầu (hoặc pipet chính xác) được thiết kế để lấy một thể tích cố định với độ chính xác cao hơn pipet thẳng hay ống đong.' },
+                  { q: 'Kim loại thường có trong thuốc Antacid?', a: 'Nhôm (Al) và Magie (Mg).', explain: 'Nhôm hydroxit và Magie hydroxit là các base yếu, trung hòa acid dịch vị dạ dày hiệu quả. Nhôm gây táo bón, Magie gây tiêu chảy nên thường phối hợp để cân bằng.' },
+                  { q: 'EDTA dùng để làm gì?', a: 'Định lượng kim loại nặng (Complexon).', explain: 'EDTA tạo phức bền với hầu hết các ion kim loại hóa trị II, III, dùng trong chuẩn độ Complexon để xác định nồng độ kim loại.' },
+                  { q: 'Sai số hệ thống thường do?', a: 'Dụng cụ sai hoặc hóa chất không tinh khiết.', explain: 'Sai số hệ thống lặp đi lặp lại và có nguyên nhân xác định (như cân chưa chỉnh 0, hóa chất lẫn tạp), có thể hiệu chỉnh được.' },
+                  { q: 'Kiến thức pH quan trọng nhất cho môn nào?', a: 'Bào chế.', explain: 'pH ảnh hưởng trực tiếp đến độ tan, độ bền và khả năng hấp thu của thuốc trong cơ thể.' },
+                  { q: 'Nước cứng ảnh hưởng sao đến sắc thuốc?', a: 'Tủa hoạt chất, giảm tác dụng.', explain: 'Nước cứng chứa nhiều Ca2+, Mg2+ có thể tạo tủa với các hoạt chất trong dược liệu, làm giảm lượng chất tan được chiết xuất ra.' },
+                  { q: 'Pha loãng H2SO4 đậm đặc đúng cách?', a: 'Đổ từ từ acid vào nước.', explain: 'Phản ứng tỏa nhiệt rất mạnh. Phải đổ acid vào nước để nhiệt lượng tỏa ra được nước hấp thụ, tránh nước sôi đột ngột bắn acid gây bỏng.' }
+                ]
+              },
+              {
+                id: 's2',
+                name: 'Hóa Hữu cơ',
+                theory: ['Nhóm chức, Đồng phân (quang học/hình học)', 'Cơ chế phản ứng'],
+                practice: ['Tổng hợp Aspirin/Iodoform', 'Kết tinh', 'Phản ứng màu nhóm chức'],
+                keyPoint: 'Vẽ đúng cấu trúc Paracetamol, Aspirin.',
+                resource: 'Hóa học hữu cơ (Tập 1, 2) - NXB Y Học',
+                quiz: [
+                  { q: 'Đồng phân quang học quan trọng vì?', a: 'Quyết định độc tính/tác dụng khác nhau.', explain: 'Các chất đối quang (ví dụ Thalidomide) có thể có tác dụng dược lý hoàn toàn trái ngược nhau hoặc một chất gây độc.' },
+                  { q: 'Phương pháp làm sạch chất rắn phổ biến?', a: 'Kết tinh lại.', explain: 'Dựa vào độ tan khác nhau của chất và tạp ở nhiệt độ cao và thấp để tách tinh thể tinh khiết.' },
+                  { q: 'Aspirin dễ bị hỏng do?', a: 'Thủy phân nhóm Este.', explain: 'Trong môi trường ẩm, nhóm ester của Aspirin bị thủy phân tạo thành Acid Salicylic (mùi giấm) và Acid Acetic.' },
+                  { q: 'Nhóm chức quyết định tính Bazơ của Alcaloid?', a: 'Amin (Nitơ).', explain: 'Nguyên tử Nitơ trong nhóm Amin còn cặp electron tự do, có khả năng nhận proton H+, tạo nên tính bazơ.' },
+                  { q: 'Phản ứng tráng gương nhận biết?', a: 'Aldehyd.', explain: 'Nhóm chức -CHO của Aldehyd khử Ag+ thành Ag kim loại (lớp gương) trong dung dịch NH3.' },
+                  { q: 'Paracetamol là dẫn xuất của?', a: 'p-aminophenol.', explain: 'Cấu trúc hóa học của Paracetamol là N-acetyl-p-aminophenol.' },
+                  { q: 'Vai trò đá bọt khi đun hồi lưu?', a: 'Điều hòa sự sôi.', explain: 'Đá bọt có nhiều lỗ xốp giúp tạo các tâm sôi, tránh hiện tượng quá sôi (sôi bùng) gây nguy hiểm.' },
+                  { q: 'Hợp chất thơm tuân theo quy tắc?', a: 'Hückel (4n+2).', explain: 'Để có tính thơm, vòng phải phẳng, liên hợp kín và có số electron pi tuân theo công thức 4n+2.' },
+                  { q: 'Gắn thêm nhóm -OH, -COOH vào thuốc làm?', a: 'Tăng tính thân nước.', explain: 'Các nhóm phân cực này tạo liên kết hydro với nước, giúp thuốc dễ tan trong nước hơn.' },
+                  { q: 'Phản ứng đặc trưng của nhân thơm?', a: 'Thế ái điện tử (SE).', explain: 'Do mây electron pi giàu điện tử, nhân thơm dễ bị tấn công bởi các tác nhân ái điện tử (E+) như trong phản ứng nitro hóa, halogen hóa.' }
+                ]
+              },
+              {
+                id: 's3',
+                name: 'Hóa Phân tích',
+                theory: ['Sai số, Phương pháp định lượng', 'Khối lượng, Thể tích: Acid-base, Redox, Tủa, Complexon'],
+                practice: ['Kỹ thuật chuẩn độ chính xác (Buret/Pipet)'],
+                keyPoint: 'Nền tảng của Kiểm nghiệm.',
+                resource: 'Giáo trình Hóa Phân Tích - ĐH Dược Hà Nội',
+                quiz: [
+                  { q: 'Phương pháp Complexon định lượng?', a: 'Kim loại hóa trị II, III.', explain: 'Complexon III (EDTA) tạo phức bền tỉ lệ 1:1 với hầu hết kim loại đa hóa trị.' },
+                  { q: 'Trước khi nạp Buret phải?', a: 'Tráng bằng dung dịch chuẩn.', explain: 'Để đảm bảo nồng độ dung dịch chuẩn trong buret không bị pha loãng bởi nước rửa còn sót lại.' },
+                  { q: 'Hóa phân tích là nền tảng cho?', a: 'Kiểm nghiệm thuốc.', explain: 'Các phương pháp định tính, định lượng thuốc đều dựa trên nguyên lý hóa phân tích.' },
+                  { q: 'Chuẩn độ Bạc (AgNO3) định lượng?', a: 'NaCl.', explain: 'Phương pháp đo bạc dựa trên phản ứng tạo tủa AgCl trắng để định lượng các ion Halogen (Cl-, Br-...).' },
+                  { q: 'Điểm tương đương là?', a: 'Lượng chất phản ứng vừa đủ theo phương trình.', explain: 'Đây là thời điểm lý thuyết khi số đương lượng gam chất chuẩn bằng số đương lượng gam chất cần xác định.' },
+                  { q: 'Sai số ngẫu nhiên?', a: 'Không xác định nguyên nhân, dao động quanh giá trị thực.', explain: 'Sai số này không thể loại bỏ hoàn toàn, chỉ có thể giảm thiểu bằng cách làm thí nghiệm nhiều lần và lấy trung bình.' },
+                  { q: 'Mắt nhìn Buret thế nào?', a: 'Ngang vạch menisc.', explain: 'Để tránh sai số do thị sai (nhìn lệch), mắt phải đặt ngang với mặt thoáng chất lỏng (vạch đáy của mặt khum lõm).' },
+                  { q: 'Chỉ thị phương pháp Iod?', a: 'Hồ tinh bột.', explain: 'Iod hấp phụ vào hồ tinh bột tạo màu xanh tím đặc trưng rất nhạy.' },
+                  { q: 'Kiểm tra nồng độ NaCl 0.9% dùng?', a: 'Chuẩn độ tủa.', explain: 'Sử dụng AgNO3 để chuẩn độ ion Cl- tạo tủa AgCl.' },
+                  { q: 'Chất chuẩn gốc cần?', a: 'Tinh khiết cao, bền.', explain: 'Để pha được dung dịch chuẩn có nồng độ chính xác mà không cần phải chuẩn lại.' }
+                ]
+              },
+              {
+                id: 's4',
+                name: 'Hóa Lý Dược',
+                theory: ['Nhiệt động học, Động hóa học (tuổi thọ thuốc)', 'Hệ phân tán (Keo/Nhũ/Hỗn), Độ tan'],
+                practice: ['Đo độ nhớt', 'Sức căng bề mặt'],
+                keyPoint: 'Tại sao nhũ tương bền? (Chất nhũ hóa).',
+                resource: 'Hóa Lý Dược - Bộ Y Tế',
+                quiz: [
+                  { q: 'Nhũ tương là hệ?', a: 'Lỏng trong Lỏng.', explain: 'Nhũ tương gồm hai pha lỏng không đồng tan (dầu và nước) phân tán vào nhau.' },
+                  { q: 'Đo độ nhớt dùng?', a: 'Nhớt kế.', explain: 'Dụng cụ chuyên dụng như nhớt kế Ostwald hoặc Brookfield dùng để đo độ nhớt.' },
+                  { q: 'Tuổi thọ thuốc dựa trên?', a: 'Động hóa học.', explain: 'Nghiên cứu tốc độ phản ứng phân hủy thuốc theo thời gian và nhiệt độ để dự đoán hạn dùng.' },
+                  { q: 'Vai trò chất diện hoạt?', a: 'Giảm sức căng bề mặt, bền nhũ tương.', explain: 'Chất diện hoạt tập trung lên bề mặt phân cách pha, làm giảm năng lượng tự do bề mặt, giúp hệ bền vững.' },
+                  { q: 'Hỗn dịch khác dung dịch?', a: 'Đục, có tiểu phân rắn.', explain: 'Dung dịch là hệ đồng thể trong suốt, còn hỗn dịch là hệ dị thể chứa các tiểu phân rắn phân tán trong lỏng.' },
+                  { q: 'Than hoạt tính giải độc theo cơ chế?', a: 'Hấp phụ.', explain: 'Bề mặt xốp của than hoạt tính giữ lại các phân tử chất độc, ngăn cản hấp thu vào máu.' },
+                  { q: 'Hệ số LogP cho biết?', a: 'Tính thân dầu/nước (khả năng qua màng).', explain: 'LogP càng cao thì chất càng thân dầu, dễ qua màng tế bào nhưng khó tan trong dịch tiêu hóa.' },
+                  { q: 'Hiện tượng xúc biến mong muốn ở?', a: 'Hỗn dịch/Gel.', explain: 'Khi để yên thì đặc lại (tránh lắng cặn), khi lắc thì lỏng ra (dễ rót). Đây là tính chất lý tưởng.' },
+                  { q: 'Pha cồn 70 bị co thể tích do?', a: 'Liên kết Hydro nước-ethanol.', explain: 'Các phân tử nước và ethanol len lỏi vào khoảng trống của nhau và tạo liên kết hydro bền vững.' },
+                  { q: 'Tăng nhiệt độ, độ tan chất khí?', a: 'Giảm.', explain: 'Khi nhiệt độ tăng, chuyển động nhiệt của phân tử khí tăng làm chúng dễ thoát ra khỏi dung dịch lỏng.' }
+                ]
+              },
+              {
+                id: 's5',
+                name: 'Giải phẫu (Anatomy)',
+                theory: ['Hình thái, vị trí các cơ quan', 'Tim, Gan, Phổi, Thận, Thần kinh'],
+                practice: ['Quan sát mô hình/tranh/xác'],
+                keyPoint: 'Vị trí giải phẫu để hiểu đường đi của thuốc.',
+                resource: 'Atlas Giải Phẫu Người - Frank H. Netter',
+                quiz: [
+                  { q: 'Tim có mấy ngăn?', a: '4.', explain: 'Gồm 2 tâm nhĩ (trên) và 2 tâm thất (dưới).' },
+                  { q: 'Gan nằm ở?', a: 'Hạ sườn phải.', explain: 'Gan là tạng lớn nhất, nằm chủ yếu ở vùng hạ sườn phải, ngay dưới cơ hoành.' },
+                  { q: 'Bắt mạch cổ tay ở?', a: 'Động mạch quay.', explain: 'Động mạch quay chạy dọc phía ngoài cẳng tay (phía ngón cái), nông và dễ bắt.' },
+                  { q: 'Đơn vị chức năng phổi?', a: 'Phế nang.', explain: 'Nơi diễn ra quá trình trao đổi khí O2 và CO2 giữa phổi và máu.' },
+                  { q: 'Tiêm mông ở đâu?', a: '1/4 trên ngoài.', explain: 'Để tránh tiêm vào dây thần kinh tọa (thần kinh hông to) gây liệt chân.' },
+                  { q: 'Tuyến tụy nội tiết tiết?', a: 'Insulin.', explain: 'Tế bào Beta đảo tụy tiết Insulin giúp hạ đường huyết.' },
+                  { q: 'Xương dài nhất?', a: 'Xương đùi.', explain: 'Xương đùi là xương chịu lực chính và dài nhất cơ thể người.' },
+                  { q: 'Thuốc uống muốn hấp thu ở ruột phải?', a: 'Bao tan trong ruột (nếu kém bền với acid).', explain: 'Lớp bao bảo vệ thuốc khỏi acid dạ dày, chỉ tan khi xuống đến môi trường kiềm ở ruột non.' },
+                  { q: 'Thận nằm?', a: 'Sau phúc mạc.', explain: 'Thận nằm hai bên cột sống thắt lưng, phía sau màng bụng (phúc mạc).' },
+                  { q: 'Thần kinh trung ương gồm?', a: 'Não và Tủy sống.', explain: 'Đây là trung tâm điều khiển mọi hoạt động và phản xạ của cơ thể.' }
+                ]
+              },
+              {
+                id: 's6',
+                name: 'Sinh lý học (Physiology)',
+                theory: ['Chức năng hoạt động: Điện thế màng, Tuần hoàn', 'Lọc cầu thận, Dẫn truyền thần kinh'],
+                practice: ['Đo Huyết áp, ECG, Đếm nhịp thở'],
+                keyPoint: 'Chỉ số sinh tồn chuẩn (HA 120/80, Nhịp tim 60-100).',
+                resource: 'Sinh lý học Y khoa - Guyton & Hall',
+                quiz: [
+                  { q: 'Huyết áp tâm thu thể hiện?', a: 'Sức co bóp của tim.', explain: 'Là áp lực máu lên thành động mạch khi tim co bóp (bơm máu đi).' },
+                  { q: 'Tiếng tim T1, T2 do?', a: 'Đóng van tim.', explain: 'T1 do đóng van nhĩ thất (2 lá, 3 lá), T2 do đóng van động mạch (chủ, phổi).' },
+                  { q: 'Nhóm máu O truyền cho?', a: 'Tất cả (chuyên cho).', explain: 'Hồng cầu nhóm O không có kháng nguyên A và B nên không bị kháng thể người nhận tấn công.' },
+                  { q: 'ADH tác dụng tại thận?', a: 'Tăng tái hấp thu nước.', explain: 'ADH (Vasopressin) làm ống thận tăng thấm nước, giữ nước lại cơ thể, làm giảm lượng nước tiểu.' },
+                  { q: 'Sóng P trên ECG là?', a: 'Khử cực nhĩ.', explain: 'Sóng P đại diện cho hoạt động điện học lan truyền kích thích co bóp 2 tâm nhĩ.' },
+                  { q: 'Suy gan gây chảy máu do?', a: 'Giảm tổng hợp yếu tố đông máu.', explain: 'Gan là nơi sản xuất hầu hết các yếu tố đông máu (như Fibrinogen, Prothrombin...).' },
+                  { q: 'GFR bình thường?', a: '120 ml/phút.', explain: 'Mức lọc cầu thận (GFR) phản ánh chức năng lọc chất thải của thận.' },
+                  { q: 'Chất dẫn truyền phó giao cảm?', a: 'Acetylcholin.', explain: 'Acetylcholin kích thích hệ phó giao cảm gây giảm nhịp tim, tăng tiết dịch, co đồng tử.' },
+                  { q: 'Bơm túi hơi huyết áp đến?', a: 'Quá mức tâm thu 30mmHg.', explain: 'Để đảm bảo động mạch bị ép chặt hoàn toàn trước khi xả hơi đo.' },
+                  { q: 'Lên cao thở nhanh do?', a: 'Thiếu Oxy.', explain: 'Áp suất O2 trong không khí loãng giảm kích thích trung tâm hô hấp tăng nhịp thở để bù đắp.' }
+                ]
+              },
+              {
+                id: 's7',
+                name: 'Sinh lý bệnh - Miễn dịch',
+                theory: ['Cơ chế Viêm, Sốt, Dị ứng', 'Sốc phản vệ, Miễn dịch'],
+                practice: ['Gây viêm thực nghiệm'],
+                keyPoint: 'Bản chất phản ứng viêm để dùng NSAIDs/Corticoid.',
+                resource: 'Sinh lý bệnh & Miễn dịch - ĐH Y Hà Nội',
+                quiz: [
+                  { q: '4 triệu chứng viêm cấp?', a: 'Sưng, Nóng, Đỏ, Đau.', explain: 'Do giãn mạch, tăng tính thấm thành mạch và kích thích đầu mút thần kinh.' },
+                  { q: 'Sốc phản vệ là quá mẫn type?', a: 'I.', explain: 'Quá mẫn nhanh qua trung gian kháng thể IgE gắn trên tế bào Mast.' },
+                  { q: 'Vai trò tích cực của sốt?', a: 'Ức chế vi khuẩn.', explain: 'Nhiệt độ cao làm giảm sự phát triển của vi khuẩn và tăng tốc độ phản ứng miễn dịch.' },
+                  { q: 'Chất gây ngứa/dị ứng chính?', a: 'Histamin.', explain: 'Histamin phóng thích từ tế bào Mast gây giãn mạch, ngứa, co thắt phế quản.' },
+                  { q: 'NSAIDs ức chế enzyme?', a: 'COX.', explain: 'Cyclooxygenase (COX) là enzyme tổng hợp Prostaglandin - chất trung gian gây viêm đau.' },
+                  { q: 'Kháng thể qua nhau thai?', a: 'IgG.', explain: 'IgG là kháng thể duy nhất đủ nhỏ và có cơ chế vận chuyển để qua nhau thai bảo vệ thai nhi.' },
+                  { q: 'Phù suy tim phải ở?', a: 'Chân.', explain: 'Máu ứ trệ ở ngoại vi do tim phải yếu không bơm hết máu về phổi, gây phù ở vùng thấp (chân).' },
+                  { q: 'Thuốc cấp cứu sốc phản vệ?', a: 'Adrenalin.', explain: 'Adrenalin (Epinephrine) gây co mạch, tăng huyết áp, giãn phế quản, đối kháng lại mọi triệu chứng sốc.' },
+                  { q: 'Tiểu đường Type 1 do?', a: 'Thiếu hụt Insulin tuyệt đối.', explain: 'Do tế bào Beta tuyến tụy bị phá hủy (thường do tự miễn), không sản xuất được Insulin.' },
+                  { q: 'Sàng lọc HIV tìm?', a: 'Kháng thể.', explain: 'Các test nhanh ban đầu thường tìm kháng thể kháng HIV do cơ thể sinh ra.' }
+                ]
+              },
+              {
+                id: 's8',
+                name: 'Vi sinh - Ký sinh trùng',
+                theory: ['VK Gram (+/-), Virus, Nấm, Giun sán', 'Cơ chế kháng thuốc'],
+                practice: ['Nhuộm Gram, Kháng sinh đồ, Soi phân'],
+                keyPoint: 'Phân biệt Gram âm/dương để chọn kháng sinh.',
+                resource: 'Vi sinh Y học - Bộ Y Tế',
+                quiz: [
+                  { q: 'Gram (+) bắt màu?', a: 'Tím.', explain: 'Vách tế bào Gram (+) dày giữ lại màu tím tinh thể (Gentian Violet).' },
+                  { q: 'E. coli chỉ điểm?', a: 'Nhiễm phân.', explain: 'E. coli thường trú trong ruột già, sự hiện diện của nó trong nước/thực phẩm chứng tỏ đã bị nhiễm phân.' },
+                  { q: 'Penicillin không diệt Mycoplasma vì?', a: 'Không có vách tế bào.', explain: 'Penicillin ức chế tổng hợp vách tế bào, nên không tác dụng với vi khuẩn không có vách như Mycoplasma.' },
+                  { q: 'Sốt xuất huyết lây qua?', a: 'Muỗi Aedes.', explain: 'Muỗi vằn Aedes aegypti là vector truyền virus Dengue.' },
+                  { q: 'Vòng vô khuẩn lớn chứng tỏ?', a: 'Vi khuẩn nhạy cảm thuốc.', explain: 'Kháng sinh khuếch tán ra xung quanh đĩa giấy và ức chế vi khuẩn mọc, vòng càng to chứng tỏ thuốc càng mạnh.' },
+                  { q: 'Nấm Candida gây bệnh khi?', a: 'Suy giảm miễn dịch.', explain: 'Candida là nấm cơ hội, bình thường không gây bệnh nhưng sẽ bùng phát khi cơ thể yếu.' },
+                  { q: 'Tác nhân Viêm gan B?', a: 'Virus.', explain: 'HBV (Hepatitis B Virus) là virus chứa DNA gây tổn thương gan.' },
+                  { q: 'Mebendazol diệt giun do?', a: 'Ức chế hấp thu Glucose.', explain: 'Làm giun cạn kiệt năng lượng và chết.' },
+                  { q: 'Tìm trứng giun bằng?', a: 'Soi tươi phân.', explain: 'Trứng giun sán đào thải qua phân, soi dưới kính hiển vi để chẩn đoán.' },
+                  { q: 'Sốt rét ác tính do?', a: 'P. falciparum.', explain: 'Plasmodium falciparum gây tắc nghẽn vi mạch não, dẫn đến thể sốt rét ác tính nguy hiểm nhất.' }
+                ]
+              },
+              {
+                id: 's9',
+                name: 'Thực vật dược',
+                theory: ['Hình thái cây, Phân loại họ thực vật', '(Cúc, Đậu, Hoa tán...)'],
+                practice: ['Soi kính hiển vi tế bào', 'Nhận biết cây thuốc tươi'],
+                keyPoint: 'Tên khoa học (Latin) của cây thuốc.',
+                resource: 'Thực vật học Dược - NXB Giáo dục',
+                quiz: [
+                  { q: 'Cụm hoa họ Cúc?', a: 'Hoa đầu.', explain: 'Đặc trưng của họ Cúc (Asteraceae) là cụm hoa tự đầu, trông giống một bông hoa đơn độc nhưng là tập hợp nhiều hoa nhỏ.' },
+                  { q: 'Soi tinh bột thấy?', a: 'Rốn hạt, vân tăng trưởng.', explain: 'Dưới kính hiển vi, hạt tinh bột có hình dáng đặc trưng với rốn hạt và các vân đồng tâm.' },
+                  { q: 'Mentha trong tên Mentha arvensis là?', a: 'Tên Chi.', explain: 'Trong danh pháp hai phần, từ đầu tiên chỉ tên Chi (Mentha), từ sau chỉ tên Loài (arvensis).' },
+                  { q: 'Rễ củ do gì biến đổi?', a: 'Rễ.', explain: 'Rễ phình to ra để dự trữ chất dinh dưỡng (như củ sắn, củ cà rốt).' },
+                  { q: 'Họ Hoa tán chứa?', a: 'Tinh dầu.', explain: 'Các cây họ Hoa tán (Apiaceae) như thì là, đương quy... thường có ống tiết tinh dầu thơm.' },
+                  { q: 'Lỗ khí ở đâu nhiều nhất?', a: 'Mặt dưới lá.', explain: 'Giúp thoát hơi nước và trao đổi khí nhưng hạn chế mất nước trực tiếp dưới ánh mặt trời.' },
+                  { q: 'Dừa cạn chứa Vinblastin trị?', a: 'Ung thư.', explain: 'Vinblastin và Vincristin là alcaloid chiết từ Dừa cạn ức chế phân bào tế bào ung thư.' },
+                  { q: 'Quả hạch có đặc điểm?', a: 'Vỏ quả trong cứng (hạch).', explain: 'Như quả mơ, mận, đào... phần hạt được bao bọc bởi lớp vỏ gỗ cứng.' },
+                  { q: 'Bó libe-gỗ cây lớp Ngọc lan xếp?', a: 'Vòng tròn.', explain: 'Ở cấu tạo cấp 1 thân cây lớp Ngọc lan, các bó dẫn xếp trên một vòng tròn (khác lớp Hành xếp lộn xộn).' },
+                  { q: 'Cây họ Cà?', a: 'Cà độc dược.', explain: 'Datura metel thuộc họ Solanaceae (Họ Cà), chứa alcaloid nhóm tropan.' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'phase2',
+            title: 'GIAI ĐOẠN CỐT LÕI (NĂM 3 - 4)',
+            description: 'Nắm vững kiến thức chuyên môn đặc thù của Dược sĩ.',
+            color: 'emerald',
+            subjects: [
+              {
+                id: 's10',
+                name: 'Hóa Dược (Med Chem)',
+                theory: ['Liên quan Cấu trúc - Tác dụng (SAR)', 'Điều chế, Kiểm nghiệm Hóa học'],
+                practice: ['Tổng hợp thuốc (Paracetamol)', 'Kiểm định độ tinh khiết'],
+                keyPoint: 'Nhìn cấu trúc đoán độ bền thuốc.',
+                resource: 'Hóa Dược (Tập 1, 2) - Bộ Y Tế',
+                quiz: [
+                  { q: 'Sulfamid kháng khuẩn cần nhóm?', a: '-NH2.', explain: 'Nhóm amin (-NH2) ở vị trí para tự do là cần thiết cho tác dụng kháng khuẩn của Sulfamid.' },
+                  { q: 'Định lượng Vitamin C dùng Iod vì?', a: 'Tính khử mạnh.', explain: 'Vitamin C có tính khử mạnh, phản ứng định lượng với chất oxy hóa nhẹ là Iod.' },
+                  { q: 'Procain (Este) kém bền hơn Lidocain (Amid)?', a: 'Đúng.', explain: 'Liên kết Este dễ bị thủy phân hơn liên kết Amid, nên Lidocain bền và tác dụng lâu hơn.' },
+                  { q: 'Beta-lactam kém bền với?', a: 'Acid, Kiềm, Men Beta-lactamase.', explain: 'Vòng Beta-lactam căng thẳng rất dễ bị mở vòng (mất tác dụng) bởi các tác nhân này.' },
+                  { q: 'Fluoroquinolon chứa nguyên tử?', a: 'Flo.', explain: 'Nhóm thế Flo tại vị trí 6 giúp tăng khả năng thâm nhập vào tế bào vi khuẩn và tăng phổ tác dụng.' },
+                  { q: 'Tìm tạp Salicylic trong Aspirin dùng?', a: 'FeCl3 (Tím).', explain: 'Acid Salicylic có nhóm OH-phenol tự do nên tạo phức màu tím với sắt (III) clorid.' },
+                  { q: 'Tetracyclin hỏng men răng do?', a: 'Tạo phức với Calci.', explain: 'Tetracyclin tạo phức chelat bền vững với Canxi trong xương và răng, gây xỉn màu răng vĩnh viễn ở trẻ em.' },
+                  { q: 'Diazepam thuộc nhóm?', a: 'Benzodiazepin.', explain: 'Cấu trúc chứa vòng Benzen ngưng tụ với vòng Diazepin 7 cạnh.' },
+                  { q: 'Điểm chảy chất tinh khiết?', a: 'Sắc nét, cố định.', explain: 'Chất tinh khiết nóng chảy ở một khoảng nhiệt độ rất hẹp (1-2 độ). Nếu có tạp, khoảng này sẽ rộng ra và thấp xuống.' },
+                  { q: 'Khung Steroid là nền tảng của?', a: 'Corticoid, Hormon sinh dục.', explain: 'Khung cấu trúc cyclopentanoperhydrophenanthren.' }
+                ]
+              },
+              {
+                id: 's11',
+                name: 'Dược Lý (Pharmacology)',
+                theory: ['Dược động học (ADME)', 'Dược lực học (Cơ chế, Chỉ định, ADR)'],
+                practice: ['Thử thuốc trên động vật', 'Phân tích đơn'],
+                keyPoint: 'Các nhóm thuốc chính (Tim mạch, Kháng sinh, Đái tháo đường). Tương tác thuốc.',
+                resource: 'Dược lý học lâm sàng - Bộ Y Tế',
+                quiz: [
+                  { q: 'Sinh khả dụng IV?', a: '100%.', explain: 'Đường tiêm tĩnh mạch (IV) đưa toàn bộ thuốc vào tuần hoàn chung, không bị mất mát qua hấp thu.' },
+                  { q: 'Furosemid tác dụng tại?', a: 'Quai Henle.', explain: 'Furosemid là thuốc lợi tiểu quai, ức chế tái hấp thu Na+/K+/2Cl- ở nhánh lên quai Henle.' },
+                  { q: 'Omeprazol ức chế?', a: 'Bơm Proton.', explain: 'Ức chế enzym H+/K+ ATPase (bơm proton) ở tế bào viền dạ dày, ngăn tiết acid.' },
+                  { q: 'Strychnin gây?', a: 'Co giật kiểu uốn ván.', explain: 'Kích thích tủy sống gây co cứng cơ, co giật khi có kích thích.' },
+                  { q: 'Salbutamol tác dụng?', a: 'Giãn phế quản.', explain: 'Kích thích thụ thể Beta-2 giao cảm gây giãn cơ trơn phế quản, dùng cắt cơn hen.' },
+                  { q: 'Warfarin + Aspirin gây?', a: 'Xuất huyết.', explain: 'Cả hai đều chống đông máu (Warfarin kháng vit K, Aspirin chống kết tập tiểu cầu) nên hiệp đồng gây chảy máu.' },
+                  { q: 'T1/2 là?', a: 'Thời gian nồng độ giảm một nửa.', explain: 'Thời gian bán thải, thông số quan trọng để xác định nhịp đưa thuốc.' },
+                  { q: 'Tác dụng phụ ACEi?', a: 'Ho khan.', explain: 'Do thuốc ức chế men chuyển làm tăng tích tụ Bradykinin ở phổi gây ho.' },
+                  { q: 'LD50 là?', a: 'Liều chết 50%.', explain: 'Liều gây chết 50% số động vật thí nghiệm, dùng để đánh giá độc tính cấp.' },
+                  { q: 'Metformin trị?', a: 'Tiểu đường Type 2.', explain: 'Thuốc đầu tay, làm tăng nhạy cảm Insulin ở ngoại vi và giảm sản xuất glucose ở gan.' }
+                ]
+              },
+              {
+                id: 's12',
+                name: 'Bào chế (Pharmaceutics)',
+                theory: ['Công thức & Quy trình các dạng thuốc (Viên, Tiêm, Mỡ...)', 'Sinh khả dụng'],
+                practice: ['Dập viên, Đóng nang', 'Pha chế thuốc'],
+                keyPoint: 'Vai trò Tá dược. Biệt dược gốc vs Generic.',
+                resource: 'Kỹ thuật Bào chế và Sinh dược học - Bộ Y Tế',
+                quiz: [
+                  { q: 'Tá dược rã giúp?', a: 'Viên vỡ nhanh.', explain: 'Giúp viên rã thành các tiểu phân nhỏ trong dịch tiêu hóa để hoạt chất hòa tan được.' },
+                  { q: 'Bong mặt viên do?', a: 'Nén quá chặt, khí bị nhốt.', explain: 'Hoặc do tá dược dính kém, độ ẩm hạt không phù hợp làm viên không kết khối tốt.' },
+                  { q: 'Thuốc nhỏ mắt cần đẳng trương để?', a: 'Tránh kích ứng.', explain: 'Chênh lệch áp suất thẩm thấu gây đau mắt và kích ứng tiết nước mắt rửa trôi thuốc.' },
+                  { q: 'Dạng uống sinh khả dụng thấp nhất?', a: 'Viên nén.', explain: 'Do phải qua nhiều giai đoạn: Rã -> Hòa tan -> Hấp thu, so với dung dịch uống thì chậm hơn.' },
+                  { q: 'Thử độ hòa tan mô phỏng?', a: 'Thuốc tan trong dạ dày.', explain: 'Đánh giá khả năng giải phóng hoạt chất của viên thuốc trong môi trường giả lập dịch tiêu hóa.' },
+                  { q: 'Magnesi stearat là?', a: 'Tá dược trơn.', explain: 'Giảm ma sát giữa viên và thành cối, chống dính chày khi dập viên.' },
+                  { q: 'Thuốc đạn ưu điểm?', a: 'Tránh chuyển hóa qua gan lần đầu.', explain: 'Một phần tĩnh mạch trực tràng đi thẳng vào tuần hoàn chung, không qua gan.' },
+                  { q: 'Nước pha tiêm là?', a: 'Nước cất 2 lần, không chí nhiệt tố.', explain: 'Đảm bảo vô khuẩn và không gây sốt (chí nhiệt tố) khi tiêm.' },
+                  { q: 'Tiệt khuẩn Autoclave ở?', a: '121 độ C, 15-20 phút.', explain: 'Tiệt khuẩn bằng hơi nước bão hòa ở áp suất cao, diệt được cả bào tử vi khuẩn.' },
+                  { q: 'Nano giúp?', a: 'Tăng độ tan.', explain: 'Giảm kích thước tiểu phân xuống cấp độ nano làm tăng diện tích bề mặt tiếp xúc, tăng độ tan bão hòa.' }
+                ]
+              },
+              {
+                id: 's13',
+                name: 'Dược Liệu (Pharmacognosy)',
+                theory: ['Hoạt chất tự nhiên (Alcaloid, Glycosid, Tinh dầu...)', 'Cây thuốc chứa hoạt chất'],
+                practice: ['Kiểm nghiệm bột dược liệu', 'Sắc ký lớp mỏng (TLC)'],
+                keyPoint: 'Độc tính Alcaloid (Mã tiền, Ô đầu).',
+                resource: 'Dược liệu học - NXB Y Học',
+                quiz: [
+                  { q: 'Glycosid tim trị?', a: 'Suy tim.', explain: 'Làm tăng lực co bóp cơ tim, giảm nhịp tim (ví dụ Digoxin).' },
+                  { q: 'Saponin có tính chất?', a: 'Tạo bọt.', explain: 'Saponin làm giảm sức căng bề mặt, tạo bọt bền khi lắc với nước.' },
+                  { q: 'Thuốc phiện chứa?', a: 'Morphin.', explain: 'Alcaloid chính trong nhựa quả thuốc phiện, có tác dụng giảm đau mạnh gây nghiện.' },
+                  { q: 'Berberin trị?', a: 'Lỵ, tiêu chảy.', explain: 'Chiết xuất từ Vàng đắng/Hoàng liên, là kháng sinh thực vật chữa lỵ amip/trực khuẩn.' },
+                  { q: 'Thuốc thử Alcaloid?', a: 'Dragendorff.', explain: 'Tạo tủa màu cam đỏ với hầu hết các alcaloid.' },
+                  { q: 'Atropin lấy từ?', a: 'Cà độc dược.', explain: 'Atropin thuộc nhóm kháng Cholinergic, gây giãn đồng tử, giảm tiết dịch.' },
+                  { q: 'Bảo quản tinh dầu cần?', a: 'Kín, tránh sáng (dễ oxy hóa).', explain: 'Tinh dầu dễ bay hơi và dễ bị oxy hóa hóa nhựa dưới ánh sáng.' },
+                  { q: 'Hoạt chất gừng?', a: 'Gingerol.', explain: 'Tạo nên vị cay nồng của gừng.' },
+                  { q: 'Định lượng tinh dầu dùng?', a: 'Bộ cất (Clevenger).', explain: 'Dùng phương pháp cất kéo hơi nước và hứng tinh dầu trong ống chia độ đặc biệt.' },
+                  { q: 'Nấm Linh chi là thuốc?', a: 'Bổ khí.', explain: 'Tăng cường miễn dịch, bồi bổ cơ thể.' }
+                ]
+              },
+              {
+                id: 's14',
+                name: 'Quản lý & Pháp chế',
+                theory: ['Luật Dược, Quy chế kê đơn', 'GPP/GMP/GLP/GSP'],
+                practice: ['Thẩm định pháp lý nhà thuốc', 'Sắp xếp thuốc'],
+                keyPoint: 'Thuốc Kê đơn vs OTC. Quy chế thuốc gây nghiện.',
+                resource: 'Văn bản pháp luật về Dược (Mới nhất)',
+                quiz: [
+                  { q: 'Chứng chỉ hành nghề hạn?', a: 'Vĩnh viễn (nếu cập nhật kiến thức).', explain: 'Hiện nay CCHN có giá trị trên phạm vi cả nước và không thời hạn (cần cập nhật CME 3 năm/lần).' },
+                  { q: 'FEFO là?', a: 'Hết hạn trước xuất trước.', explain: 'First Expired First Out - Nguyên tắc sắp xếp kho ưu tiên thuốc cận date xuất trước.' },
+                  { q: 'Thuốc OTC?', a: 'Paracetamol.', explain: 'Over The Counter - Thuốc không kê đơn, người dân có thể tự mua.' },
+                  { q: 'GPP là?', a: 'Thực hành tốt nhà thuốc.', explain: 'Good Pharmacy Practice - Tiêu chuẩn cho nhà thuốc bán lẻ.' },
+                  { q: 'Thuốc độc A, B này là?', a: 'Kiểm soát đặc biệt.', explain: 'Gồm thuốc gây nghiện, hướng thần, tiền chất dùng làm thuốc.' },
+                  { q: 'Nhiệt độ phòng?', a: 'Dưới 30 độ C.', explain: 'Điều kiện bảo quản thông thường tại nhà thuốc.' },
+                  { q: 'Đơn thuốc thường giá trị?', a: '5 ngày.', explain: 'Sau 5 ngày kể từ ngày kê, đơn thuốc hết giá trị mua thuốc.' },
+                  { q: 'Cấp số đăng ký thuốc là?', a: 'Cục Quản lý Dược.', explain: 'Cơ quan quản lý nhà nước chịu trách nhiệm cấp phép lưu hành thuốc.' },
+                  { q: 'TPCN khác thuốc?', a: 'Không thay thế thuốc chữa bệnh.', explain: 'Thực phẩm chức năng chỉ hỗ trợ, không có tác dụng điều trị thay thế thuốc.' },
+                  { q: 'Lưu hồ sơ nhà thuốc?', a: '1 năm sau khi thuốc hết hạn.', explain: 'Để phục vụ công tác thanh kiểm tra và truy xuất nguồn gốc.' }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'phase3',
+            title: 'GIAI ĐOẠN CHUYÊN NGÀNH (NĂM 5)',
+            description: 'Ứng dụng kiến thức vào thực tế lâm sàng và công nghiệp.',
+            color: 'purple',
+            subjects: [
+              {
+                id: 's15',
+                name: 'Dược Lâm Sàng',
+                theory: ['Điều trị học (Phác đồ), Thông tin thuốc', 'Sử dụng thuốc cho đối tượng đặc biệt'],
+                practice: ['Bình bệnh án', 'Tư vấn sử dụng thuốc'],
+                keyPoint: 'Chỉnh liều suy gan/thận. Tương tác thuốc lâm sàng.',
+                resource: 'Dược lâm sàng và điều trị - Bộ Y Tế',
+                quiz: [
+                  { q: 'ADR loại A?', a: 'Tiên lượng được, phụ thuộc liều.', explain: 'Augmented - Tác dụng dược lý quá mức, thường gặp và có thể dự đoán.' },
+                  { q: 'Uống Bisphosphonat phải?', a: 'Đứng 30 phút.', explain: 'Để thuốc trôi nhanh xuống dạ dày, tránh dính thực quản gây loét thực quản.' },
+                  { q: 'Creatinin đánh giá?', a: 'Thận.', explain: 'Nồng độ creatinin huyết thanh tăng phản ánh mức lọc cầu thận giảm.' },
+                  { q: 'Dùng kháng sinh?', a: 'Đúng loại, đủ liều.', explain: 'Nguyên tắc cơ bản để đảm bảo hiệu quả và tránh kháng thuốc.' },
+                  { q: 'Hạ sốt cho thai phụ?', a: 'Paracetamol.', explain: 'Là lựa chọn an toàn nhất trong thai kỳ so với NSAIDs.' },
+                  { q: 'Tra cứu tương tác?', a: 'Dược thư.', explain: 'Dược thư Quốc gia là tài liệu chính thống và tin cậy nhất.' },
+                  { q: 'Rượu + Metronidazol gây?', a: 'Hiệu ứng Disulfiram.', explain: 'Gây đỏ mặt, nôn mửa, tim đập nhanh do tích tụ Acetaldehyd độc hại.' },
+                  { q: 'Uống Statin khi nào?', a: 'Tối.', explain: 'Vì quá trình tổng hợp cholesterol của gan diễn ra mạnh nhất vào ban đêm.' },
+                  { q: 'Quên 1 liều tránh thai?', a: 'Uống ngay khi nhớ.', explain: 'Nếu nhớ ra trong vòng 12h, uống ngay viên đã quên và viên tiếp theo đúng giờ.' },
+                  { q: 'Cushing do?', a: 'Corticoid.', explain: 'Hội chứng mặt tròn như mặt trăng, tích mỡ bụng do lạm dụng Corticoid kéo dài.' }
+                ]
+              },
+              {
+                id: 's16',
+                name: 'Công nghiệp Dược',
+                theory: ['Quy mô sản xuất lớn, Thiết bị công nghiệp', 'HVAC, Thẩm định quy trình'],
+                practice: ['Vận hành máy dập viên quay tròn', 'máy bao phim'],
+                keyPoint: 'Tiêu chuẩn GMP.',
+                resource: 'Công nghệ sản xuất Dược phẩm',
+                quiz: [
+                  { q: 'GMP là?', a: 'Thực hành tốt sản xuất.', explain: 'Good Manufacturing Practice - Tiêu chuẩn bắt buộc cho nhà máy dược.' },
+                  { q: 'HVAC kiểm soát?', a: 'Nhiệt, Ẩm, Bụi, Áp suất.', explain: 'Hệ thống xử lý không khí quyết định cấp độ sạch của phòng sản xuất.' },
+                  { q: 'Phòng pha tiêm sạch cấp?', a: 'A.', explain: 'Cấp sạch cao nhất (A/B) cho các công đoạn pha chế vô trùng.' },
+                  { q: 'Máy dập tâm sai?', a: 'Năng suất thấp, nén 1 phía.', explain: 'Thường dùng trong bào chế nhỏ lẻ, nghiên cứu (máy dập viên đơn).' },
+                  { q: 'Thẩm định để?', a: 'Chứng minh quy trình ổn định.', explain: 'Đảm bảo quy trình luôn cho ra sản phẩm đạt chất lượng đồng nhất.' },
+                  { q: 'Rửa chai pha tiêm dùng?', a: 'Nước pha tiêm (WFI).', explain: 'Nước rửa cuối cùng phải có chất lượng tương đương nước dùng để pha thuốc.' },
+                  { q: 'SOP là?', a: 'Quy trình thao tác chuẩn.', explain: 'Standard Operating Procedure - Văn bản hướng dẫn chi tiết từng bước thực hiện công việc.' },
+                  { q: 'Dính chày do thiếu?', a: 'Tá dược trơn.', explain: 'Viên dính vào mặt chày trên do ma sát.' },
+                  { q: 'Lô sản xuất?', a: 'Đồng nhất chất lượng.', explain: 'Một lượng thuốc xác định được sản xuất trong một chu kỳ, có tính đồng nhất.' },
+                  { q: 'IPC là?', a: 'Kiểm soát trong quá trình.', explain: 'In-Process Control - Kiểm tra bán thành phẩm ngay trong lúc sản xuất.' }
+                ]
+              },
+              {
+                id: 's17',
+                name: 'Quản lý & Kinh tế Dược',
+                theory: ['Marketing, Đấu thầu', 'Chuỗi cung ứng, Kinh tế y tế'],
+                practice: ['Xây dựng hồ sơ thầu', 'Kế hoạch Marketing'],
+                keyPoint: 'Chiến lược 4P, Phân tích chi phí - hiệu quả.',
+                resource: 'Kinh tế Dược - ĐH Dược HN',
+                quiz: [
+                  { q: '4P?', a: 'Sản phẩm, Giá, Phân phối, Xúc tiến.', explain: 'Marketing Mix: Product, Price, Place, Promotion.' },
+                  { q: 'Thuốc Generic lợi thế?', a: 'Giá rẻ.', explain: 'Do không mất chi phí nghiên cứu phát triển thuốc mới nên giá thành thấp hơn biệt dược gốc.' },
+                  { q: 'Đấu thầu thuốc có mấy nhóm?', a: '5.', explain: 'Phân chia theo tiêu chuẩn kỹ thuật (Nhóm 1, 2, 3, 4, 5) để cạnh tranh công bằng.' },
+                  { q: 'Chi phí - Hiệu quả?', a: 'Chi phí cho 1 đơn vị hiệu quả.', explain: 'Phân tích Cost-Effectiveness (CEA) so sánh chi phí để đạt được một lợi ích lâm sàng (ví dụ: số năm sống thêm).' },
+                  { q: 'Kênh OTC?', a: 'Nhà thuốc.', explain: 'Kênh phân phối bán lẻ trực tiếp cho người tiêu dùng không cần đơn.' },
+                  { q: 'Trình dược viên?', a: 'Giới thiệu thuốc cho cán bộ y tế.', explain: 'Cầu nối thông tin giữa công ty dược và bác sĩ/dược sĩ.' },
+                  { q: 'Đứt gãy chuỗi cung ứng?', a: 'Thiếu thuốc.', explain: 'Gián đoạn nguồn cung nguyên liệu hoặc vận chuyển dẫn đến không có thuốc cho bệnh nhân.' },
+                  { q: 'Cấm quảng cáo?', a: 'Thuốc kê đơn.', explain: 'Thuốc kê đơn chỉ được thông tin cho cán bộ y tế, cấm quảng cáo cho công chúng.' },
+                  { q: 'Mục tiêu chính sách thuốc?', a: 'Hợp lý, An toàn, Hiệu quả, Kinh tế.', explain: 'Đảm bảo người dân được tiếp cận thuốc tốt với giá cả phải chăng.' },
+                  { q: 'SWOT?', a: 'Điểm mạnh/yếu, Cơ hội/Thách thức.', explain: 'Công cụ phân tích chiến lược kinh doanh.' }
+                ]
+              },
+              {
+                id: 's18',
+                name: 'Kiểm nghiệm (QA/QC)',
+                theory: ['Thẩm định phương pháp (Validation)', 'ISO 17025'],
+                practice: ['Chạy máy HPLC, GC, AAS'],
+                keyPoint: 'Xử lý số liệu, Độ tin cậy phép đo.',
+                resource: 'Kiểm nghiệm thuốc - Bộ Y Tế',
+                quiz: [
+                  { q: 'HPLC ưu điểm?', a: 'Định lượng đồng thời nhiều chất.', explain: 'Sắc ký lỏng hiệu năng cao tách và định lượng chính xác hỗn hợp phức tạp.' },
+                  { q: 'Thời gian lưu dùng để?', a: 'Định tính.', explain: 'Mỗi chất có một thời gian lưu đặc trưng trên sắc ký đồ trong cùng điều kiện.' },
+                  { q: 'GLP là?', a: 'Thực hành tốt phòng kiểm nghiệm.', explain: 'Good Laboratory Practice.' },
+                  { q: 'Dùng chất chuẩn để?', a: 'So sánh, đảm bảo chính xác.', explain: 'Kết quả đo mẫu thử được tính toán dựa trên tín hiệu của chất chuẩn đã biết nồng độ.' },
+                  { q: 'Diện tích pic tỷ lệ với?', a: 'Nồng độ.', explain: 'Nguyên lý cơ bản của định lượng sắc ký.' },
+                  { q: 'Độ lặp lại phản ánh?', a: 'Độ chụm (sát nhau).', explain: 'Các kết quả đo lặp lại trên cùng một mẫu nằm sát nhau (ít phân tán).' },
+                  { q: 'Định lượng kim loại nặng?', a: 'AAS.', explain: 'Quang phổ hấp thụ nguyên tử (Atomic Absorption Spectroscopy) rất nhạy với kim loại.' },
+                  { q: 'Dược điển là?', a: 'Tiêu chuẩn chất lượng quốc gia.', explain: 'Bộ tiêu chuẩn kỹ thuật bắt buộc áp dụng cho thuốc.' },
+                  { q: 'Lấy mẫu theo?', a: 'Xác suất (căn bậc 2 của n).', explain: 'Công thức lấy mẫu đại diện phổ biến: n = 1 + căn bậc 2 của N.' },
+                  { q: 'LOD là?', a: 'Giới hạn phát hiện.', explain: 'Limit of Detection - Nồng độ thấp nhất của chất phân tích mà thiết bị có thể phát hiện được.' }
+                ]
+              },
+              {
+                id: 's19',
+                name: 'Dược Cổ truyền',
+                theory: ['Lý luận YHCT (Âm dương ngũ hành)', 'Phương thuốc, Bào chế đông dược'],
+                practice: ['Sao tẩm dược liệu', 'Làm hoàn tán'],
+                keyPoint: 'Quân - Thần - Tá - Sứ.',
+                resource: 'Y học Cổ truyền - Bộ Y Tế',
+                quiz: [
+                  { q: 'Vị "Quân"?', a: 'Chủ dược, mạnh nhất.', explain: 'Vị thuốc chính giải quyết nguyên nhân gây bệnh.' },
+                  { q: 'Sao vàng hạ thổ để?', a: 'Cân bằng âm dương.', explain: 'Hạ thổ (để xuống đất) giúp thuốc lấy lại khí âm của đất sau khi sao nóng (dương), điều hòa thuốc.' },
+                  { q: 'Cam thảo thường là?', a: 'Sứ (Điều hòa).', explain: 'Dẫn thuốc và điều hòa tính vị của các vị thuốc khác.' },
+                  { q: 'Bệnh do?', a: 'Mất cân bằng Âm Dương.', explain: 'Nguyên lý cơ bản của YHCT: khỏe mạnh là cân bằng, bệnh tật là lệch lạc.' },
+                  { q: 'Chế Phụ tử để?', a: 'Giảm độc Aconitin.', explain: 'Aconitin rất độc gây tê liệt tim, chế biến (nấu) thủy phân nó thành chất ít độc hơn.' },
+                  { q: 'Bài Lục vị trị?', a: 'Thận Âm hư.', explain: 'Bài thuốc kinh điển bổ thận âm (Thục địa, Hoài sơn, Sơn thù, Trạch tả, Đan bì, Phục linh).' },
+                  { q: 'Nhân sâm + Thuốc huyết áp?', a: 'Tương tác khó lường.', explain: 'Nhân sâm có thể làm tăng hoặc giảm huyết áp tùy liều và cơ địa, gây nguy hiểm khi dùng chung.' },
+                  { q: 'Cao thuốc là?', a: 'Dịch chiết cô đặc.', explain: 'Chế phẩm thu được bằng cách cô dịch chiết dược liệu đến thể chất quy định.' },
+                  { q: 'Ngũ hành?', a: 'Kim, Mộc, Thủy, Hỏa, Thổ.', explain: '5 yếu tố vật chất vận động và chuyển hóa trong vũ trụ và cơ thể.' },
+                  { q: 'Chích mật Hoàng kỳ để?', a: 'Tăng bổ khí.', explain: 'Mật ong có tính bổ, chích mật giúp tăng tác dụng bổ tỳ vị, bổ khí của Hoàng kỳ.' }
+                ]
+              }
+            ]
+          }
+        ];
+
+        // --- UTILS ---
+        const shuffleArray = (array) => {
+          let currentIndex = array.length, randomIndex;
+          while (currentIndex !== 0) {
+            randomIndex = Math.floor(Math.random() * currentIndex);
+            currentIndex--;
+            [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+          }
+          return array;
+        };
+
+        // --- COMPONENTS ---
+        const ChibiMascot = ({ emotion, message }) => {
+          const getEyes = () => {
+            if (emotion === 'happy' || emotion === 'celebrate') return (
+              <g>
+                <path d="M70 110 Q80 100 90 110" stroke="#333" strokeWidth="3" fill="none" />
+                <path d="M110 110 Q120 100 130 110" stroke="#333" strokeWidth="3" fill="none" />
+              </g>
+            );
+            if (emotion === 'sad') return (
+              <g>
+                 <path d="M70 115 Q80 120 90 115" stroke="#333" strokeWidth="3" fill="none" />
+                 <path d="M110 115 Q120 120 130 115" stroke="#333" strokeWidth="3" fill="none" />
+                 <circle cx="65" cy="120" r="2" fill="#00aaff" opacity="0.6"/>
+              </g>
+            );
+            return (
+              <g>
+                <circle cx="80" cy="110" r="5" fill="#333" />
+                <circle cx="120" cy="110" r="5" fill="#333" />
+              </g>
+            );
+          };
+
+          const getMouth = () => {
+            if (emotion === 'happy' || emotion === 'celebrate') return <path d="M90 125 Q100 135 110 125" stroke="#333" strokeWidth="3" fill="none" />;
+            if (emotion === 'sad') return <path d="M90 130 Q100 120 110 130" stroke="#333" strokeWidth="3" fill="none" />;
+            return <path d="M95 130 L105 130" stroke="#333" strokeWidth="3" fill="none" />;
+          };
+
+          return (
+            <div className="flex flex-col items-center animate-bounce-slow">
+              <div className="relative w-32 h-32 md:w-40 md:h-40">
+                <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-lg">
+                  <path d="M50 60 L70 10 L100 50" fill="#FFB74D" stroke="#E65100" strokeWidth="2" />
+                  <path d="M150 60 L130 10 L100 50" fill="#FFB74D" stroke="#E65100" strokeWidth="2" />
+                  <circle cx="100" cy="100" r="60" fill="#FFE0B2" stroke="#E65100" strokeWidth="2" />
+                  <path d="M70 60 L130 60 L130 40 L70 40 Z" fill="#FFF" stroke="#ccc" strokeWidth="1" />
+                  <rect x="90" y="42" width="20" height="16" fill="none" stroke="red" strokeWidth="2" />
+                  <path d="M100 45 L100 55 M95 50 L105 50" stroke="red" strokeWidth="2" />
+                  {getEyes()}
+                  {getMouth()}
+                  <circle cx="70" cy="120" r="5" fill="#FFAB91" opacity="0.6" />
+                  <circle cx="130" cy="120" r="5" fill="#FFAB91" opacity="0.6" />
+                </svg>
+              </div>
+              {message && (
+                <div className="mt-2 bg-white px-4 py-2 rounded-xl shadow-md border-2 border-yellow-400 relative">
+                  <p className="text-yellow-800 font-bold text-center text-sm md:text-base">{message}</p>
+                  <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-white border-t-2 border-l-2 border-yellow-400 rotate-45"></div>
+                </div>
+              )}
+            </div>
+          );
+        };
+
+        const QuizView = ({ subject, onBack }) => {
+          const [currentQIndex, setCurrentQIndex] = useState(0);
+          const [score, setScore] = useState(0);
+          const [showResult, setShowResult] = useState(false);
+          const [quizFinished, setQuizFinished] = useState(false);
+          const [selectedOption, setSelectedOption] = useState(null);
+          const [history, setHistory] = useState([]);
+          const [shuffledQuestions, setShuffledQuestions] = useState([]);
+          const [mascotEmotion, setMascotEmotion] = useState('neutral');
+          const [mascotMessage, setMascotMessage] = useState('Sẵn sàng chưa? Bắt đầu thôi!');
+
+          useEffect(() => {
+            const allAnswers = subject.quiz.map(q => q.a);
+            const preparedQuestions = subject.quiz.map(q => {
+              const wrongAnswers = allAnswers
+                .filter(a => a !== q.a)
+                .sort(() => 0.5 - Math.random())
+                .slice(0, 3);
+              const options = shuffleArray([q.a, ...wrongAnswers]);
+              return { ...q, options };
+            });
+            setShuffledQuestions(preparedQuestions);
+          }, [subject]);
+
+          const handleOptionSelect = (option) => {
+            if (showResult) return;
+            setSelectedOption(option);
+            setShowResult(true);
+
+            const isCorrect = option === shuffledQuestions[currentQIndex].a;
+            
+            if (isCorrect) {
+              setScore(score + 1);
+              setMascotEmotion('happy');
+              setMascotMessage('Tuyệt vời! Chính xác rồi!');
+            } else {
+              setMascotEmotion('sad');
+              setMascotMessage('Ồ không, sai mất rồi!');
+              setHistory([...history, { 
+                q: shuffledQuestions[currentQIndex].q, 
+                correct: shuffledQuestions[currentQIndex].a, 
+                user: option 
+              }]);
+            }
+          };
+
+          const nextQuestion = () => {
+            if (currentQIndex < shuffledQuestions.length - 1) {
+              setCurrentQIndex(currentQIndex + 1);
+              setSelectedOption(null);
+              setShowResult(false);
+              setMascotEmotion('neutral');
+              setMascotMessage('Cố lên câu tiếp theo nào!');
+            } else {
+              setQuizFinished(true);
+              setMascotEmotion('celebrate');
+              setMascotMessage(`Hoàn thành! Bạn đạt ${score}/${shuffledQuestions.length} điểm.`);
+            }
+          };
+
+          const restartQuiz = () => {
+            setCurrentQIndex(0);
+            setScore(0);
+            setShowResult(false);
+            setQuizFinished(false);
+            setSelectedOption(null);
+            setHistory([]);
+            setMascotEmotion('neutral');
+            setMascotMessage('Làm lại cho nhuần nhuyễn nhé!');
+          };
+
+          if (shuffledQuestions.length === 0) return <div>Đang tải câu hỏi...</div>;
+
+          if (quizFinished) {
+            return (
+              <div className="min-h-screen bg-yellow-50 p-4 flex flex-col items-center justify-center">
+                <div className="max-w-2xl w-full bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-yellow-300">
+                  <div className="bg-yellow-400 p-6 text-center relative">
+                     <h2 className="text-3xl font-bold text-white mb-2">KẾT QUẢ ÔN TẬP</h2>
+                     <div className="absolute -bottom-16 left-1/2 transform -translate-x-1/2">
+                        <ChibiMascot emotion={score > 5 ? 'celebrate' : 'sad'} message={score > 8 ? "Xuất sắc!" : score > 5 ? "Khá lắm!" : "Cần cố gắng hơn!"} />
+                     </div>
+                  </div>
+                  
+                  <div className="pt-20 pb-8 px-6 text-center">
+                    <div className="text-5xl font-black text-yellow-500 mb-4">{score}/10</div>
+                    <p className="text-gray-600 mb-6">Bạn đã hoàn thành bài trắc nghiệm môn <br/><strong>{subject.name}</strong></p>
+                    
+                    {history.length > 0 && (
+                      <div className="bg-red-50 rounded-xl p-4 text-left mb-6 border border-red-100">
+                        <h3 className="text-red-600 font-bold mb-3 flex items-center"><AlertCircle className="w-5 h-5 mr-2"/> Các câu cần lưu ý học lại:</h3>
+                        <ul className="space-y-3">
+                          {history.map((item, idx) => (
+                            <li key={idx} className="text-sm border-b border-red-100 pb-2 last:border-0">
+                              <p className="font-semibold text-gray-800">Q: {item.q}</p>
+                              <p className="text-red-500">Đã chọn: {item.user}</p>
+                              <p className="text-green-600 font-medium">Đúng: {item.correct}</p>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col gap-3">
+                      <button onClick={restartQuiz} className="w-full bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-3 px-6 rounded-full transition transform hover:scale-105 shadow-md flex items-center justify-center gap-2">
+                        <RefreshCw className="w-5 h-5"/> Làm lại bài này
+                      </button>
+                      <button onClick={onBack} className="w-full bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-3 px-6 rounded-full transition flex items-center justify-center gap-2">
+                        <ArrowLeft className="w-5 h-5"/> Quay về bài học
+                      </button>
+                    </div>
+                    
+                     <div className="mt-8 pt-4 border-t border-gray-100">
+                        <p className="text-sm text-gray-500 mb-2">Muốn tìm hiểu thêm?</p>
+                        <a 
+                          href={`https://www.google.com/search?q=${encodeURIComponent(subject.resource)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-500 hover:underline font-medium flex items-center justify-center gap-1"
+                        >
+                           <Book className="w-4 h-4"/> {subject.resource}
+                        </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          }
+
+          const currentQ = shuffledQuestions[currentQIndex];
+          
+          return (
+            <div className="min-h-screen bg-yellow-50 p-4 md:p-8 flex flex-col items-center">
+               <button onClick={onBack} className="self-start mb-4 text-gray-500 hover:text-gray-800 flex items-center gap-1">
+                 <ArrowLeft className="w-4 h-4" /> Thoát
+               </button>
+
+               <div className="w-full max-w-3xl grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="md:col-span-1 flex flex-col items-center">
+                     <div className="bg-white p-4 rounded-2xl shadow-sm border-2 border-yellow-200 w-full mb-4 text-center">
+                        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Câu hỏi</span>
+                        <div className="text-4xl font-black text-yellow-500">{currentQIndex + 1}<span className="text-xl text-gray-300">/10</span></div>
+                     </div>
+                     <ChibiMascot emotion={mascotEmotion} message={mascotMessage} />
+                  </div>
+
+                  <div className="md:col-span-2">
+                     <div className="bg-white rounded-3xl shadow-lg border-2 border-yellow-100 overflow-hidden min-h-[400px] flex flex-col">
+                        <div className="bg-yellow-100 p-6 border-b border-yellow-200">
+                           <h3 className="text-lg md:text-xl font-bold text-gray-800 leading-relaxed">{currentQ.q}</h3>
+                        </div>
+                        
+                        <div className="p-6 flex-1 flex flex-col gap-3 justify-center">
+                           {currentQ.options.map((opt, idx) => {
+                             let btnClass = "w-full p-4 text-left rounded-xl border-2 transition-all duration-200 text-sm md:text-base font-medium ";
+                             if (showResult) {
+                               if (opt === currentQ.a) btnClass += "bg-green-100 border-green-500 text-green-800 ";
+                               else if (opt === selectedOption) btnClass += "bg-red-100 border-red-500 text-red-800 ";
+                               else btnClass += "bg-gray-50 border-gray-100 text-gray-400 opacity-50 ";
+                             } else {
+                               btnClass += "bg-white border-gray-200 hover:border-yellow-400 hover:bg-yellow-50 hover:shadow-md cursor-pointer text-gray-700";
+                             }
+
+                             return (
+                               <button key={idx} onClick={() => handleOptionSelect(opt)} disabled={showResult} className={btnClass}>
+                                 <div className="flex items-center">
+                                   <span className="w-8 h-8 rounded-full bg-white border border-current flex items-center justify-center mr-3 font-bold text-xs opacity-70">
+                                     {String.fromCharCode(65 + idx)}
+                                   </span>
+                                   {opt}
+                                   {showResult && opt === currentQ.a && <CheckCircle className="ml-auto w-5 h-5 text-green-600"/>}
+                                   {showResult && opt === selectedOption && opt !== currentQ.a && <XCircle className="ml-auto w-5 h-5 text-red-500"/>}
+                                 </div>
+                               </button>
+                             );
+                           })}
+
+                           {showResult && (
+                              <div className="mt-2 bg-blue-50 border border-blue-100 rounded-xl p-4 flex gap-3 animate-fade-in">
+                                  <div className="flex-shrink-0">
+                                      <Lightbulb className="w-6 h-6 text-yellow-500 fill-yellow-500" />
+                                  </div>
+                                  <div>
+                                      <h4 className="font-bold text-blue-800 text-sm mb-1 uppercase">Giải thích:</h4>
+                                      <p className="text-blue-900 text-sm leading-relaxed">{currentQ.explain || "Đáp án đúng dựa trên kiến thức cơ bản của môn học."}</p>
+                                  </div>
+                              </div>
+                           )}
+                        </div>
+
+                        {showResult && (
+                          <div className="p-4 bg-gray-50 border-t border-gray-100 flex justify-end animate-fade-in">
+                            <button onClick={nextQuestion} className="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-8 rounded-full shadow-lg flex items-center gap-2 transition transform hover:translate-x-1">
+                              {currentQIndex < 9 ? "Câu tiếp theo" : "Xem kết quả"} <ChevronRight className="w-5 h-5"/>
+                            </button>
+                          </div>
+                        )}
+                     </div>
+                  </div>
+               </div>
+            </div>
+          );
+        };
+
+        const SubjectDetail = ({ subject, onBack, onStartQuiz }) => {
+          return (
+            <div className="min-h-screen bg-gray-50">
+              <div className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-6 shadow-lg sticky top-0 z-10">
+                <div className="max-w-4xl mx-auto flex items-center gap-4">
+                  <button onClick={onBack} className="p-2 hover:bg-white/20 rounded-full transition">
+                    <ArrowLeft className="w-6 h-6" />
+                  </button>
+                  <div>
+                     <h1 className="text-xl md:text-2xl font-bold">{subject.name}</h1>
+                     <p className="text-blue-100 text-sm opacity-90">Nội dung chi tiết & Ôn tập</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="max-w-4xl mx-auto p-4 md:p-8 space-y-8">
+                <div className="bg-white rounded-2xl p-6 shadow-sm border-l-4 border-blue-500">
+                   <h2 className="text-xl font-bold text-blue-800 flex items-center gap-2 mb-4">
+                     <Book className="w-6 h-6"/> LÝ THUYẾT
+                   </h2>
+                   <ul className="space-y-2">
+                     {subject.theory.map((item, idx) => (
+                       <li key={idx} className="flex items-start gap-2 text-gray-700">
+                         <span className="mt-1.5 w-2 h-2 bg-blue-400 rounded-full flex-shrink-0"></span>
+                         <span>{item}</span>
+                       </li>
+                     ))}
+                   </ul>
+                </div>
+
+                <div className="bg-white rounded-2xl p-6 shadow-sm border-l-4 border-green-500">
+                   <h2 className="text-xl font-bold text-green-800 flex items-center gap-2 mb-4">
+                     <Beaker className="w-6 h-6"/> THỰC HÀNH
+                   </h2>
+                   <ul className="space-y-2">
+                     {subject.practice.map((item, idx) => (
+                       <li key={idx} className="flex items-start gap-2 text-gray-700">
+                         <span className="mt-1.5 w-2 h-2 bg-green-400 rounded-full flex-shrink-0"></span>
+                         <span>{item}</span>
+                       </li>
+                     ))}
+                   </ul>
+                </div>
+
+                <div className="bg-orange-50 rounded-2xl p-6 shadow-sm border border-orange-200">
+                   <h2 className="text-xl font-bold text-orange-800 flex items-center gap-2 mb-2">
+                     <Brain className="w-6 h-6"/> LIÊN HỆ & CẦN NHỚ
+                   </h2>
+                   <p className="text-orange-900 italic font-medium">"{subject.keyPoint}"</p>
+                </div>
+
+                <div className="py-4">
+                  <button onClick={() => onStartQuiz(subject)} className="w-full bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold text-lg py-5 px-6 rounded-2xl shadow-lg transform transition hover:scale-[1.02] flex items-center justify-center gap-3 group border-b-4 border-yellow-600 active:border-b-0 active:translate-y-1">
+                    <span className="bg-white p-2 rounded-full shadow-sm group-hover:rotate-12 transition">📝</span>
+                    LÀM TRẮC NGHIỆM ÔN TẬP LẠI TẠI ĐÂY
+                    <ChevronRight className="w-6 h-6 group-hover:translate-x-1 transition"/>
+                  </button>
+                  <p className="text-center text-gray-500 text-sm mt-2">10 câu hỏi - Có đáp án ngay - Hình ảnh vui nhộn</p>
+                </div>
+
+                <div className="border-t border-gray-200 pt-6">
+                   <h3 className="text-gray-500 font-bold mb-3 flex items-center gap-2 uppercase text-sm tracking-wide">
+                     <GraduationCap className="w-4 h-4"/> Tài liệu tham khảo
+                   </h3>
+                   <a href={`https://www.google.com/search?q=${encodeURIComponent(subject.resource)}`} target="_blank" rel="noopener noreferrer" className="block bg-gray-100 hover:bg-blue-50 hover:text-blue-600 p-4 rounded-xl transition flex justify-between items-center group">
+                     <span className="font-medium">{subject.resource}</span>
+                     <Book className="w-4 h-4 text-gray-400 group-hover:text-blue-500"/>
+                   </a>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const App = () => {
+          const [activeSubject, setActiveSubject] = useState(null);
+          const [isQuizzing, setIsQuizzing] = useState(false);
+
+          const handleSelectSubject = (subject) => {
+            setActiveSubject(subject);
+            setIsQuizzing(false);
+            window.scrollTo(0, 0);
+          };
+
+          const handleStartQuiz = () => {
+            setIsQuizzing(true);
+            window.scrollTo(0, 0);
+          };
+
+          const handleBackToHome = () => {
+            setActiveSubject(null);
+            setIsQuizzing(false);
+            window.scrollTo(0, 0);
+          };
+
+          const handleBackToSubject = () => {
+            setIsQuizzing(false);
+          };
+
+          if (isQuizzing && activeSubject) {
+            return <QuizView subject={activeSubject} onBack={handleBackToSubject} />;
+          }
+
+          if (activeSubject) {
+            return <SubjectDetail subject={activeSubject} onBack={handleBackToHome} onStartQuiz={handleStartQuiz} />;
+          }
+
+          return (
+            <div className="min-h-screen bg-gray-100 font-sans text-gray-800">
+              <div className="bg-blue-900 text-white pt-12 pb-24 px-4 text-center relative overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+                   <div className="absolute top-10 left-10 w-20 h-20 bg-white rounded-full blur-3xl"></div>
+                   <div className="absolute bottom-10 right-10 w-32 h-32 bg-blue-400 rounded-full blur-3xl"></div>
+                </div>
+                <div className="relative z-10 max-w-3xl mx-auto">
+                  <div className="inline-block p-3 bg-white/10 rounded-full mb-4 backdrop-blur-sm">
+                     <GraduationCap className="w-8 h-8 text-yellow-400" />
+                  </div>
+                  <h1 className="text-3xl md:text-5xl font-extrabold mb-4 tracking-tight">LỘ TRÌNH DƯỢC SĨ</h1>
+                  <p className="text-blue-200 text-lg md:text-xl font-light">Cẩm nang Lý thuyết - Thực hành & Ôn tập trắc nghiệm toàn diện 19 môn học</p>
+                </div>
+              </div>
+
+              <div className="max-w-6xl mx-auto px-4 -mt-16 pb-12 relative z-20 space-y-12">
+                {PHARMACY_DATA.map((phase) => (
+                  <div key={phase.id} className="animate-fade-in">
+                    <div className={`flex items-center gap-3 mb-6 px-2`}>
+                      <span className={`w-1.5 h-8 rounded-full bg-${phase.color}-500`}></span>
+                      <div>
+                        <h2 className="text-2xl font-bold uppercase text-gray-800">{phase.title}</h2>
+                        <p className="text-gray-500 text-sm">{phase.description}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {phase.subjects.map((sub) => (
+                        <button key={sub.id} onClick={() => handleSelectSubject(sub)} className="bg-white rounded-2xl shadow-sm hover:shadow-xl p-6 text-left transition-all duration-300 transform hover:-translate-y-1 border border-gray-100 group flex flex-col h-full">
+                          <div className={`w-12 h-12 rounded-xl bg-${phase.color}-100 flex items-center justify-center mb-4 group-hover:scale-110 transition`}>
+                            <span className={`text-${phase.color}-600 font-bold text-lg`}>{sub.name.charAt(0)}</span>
+                          </div>
+                          <h3 className="text-lg font-bold text-gray-800 mb-2 group-hover:text-blue-600 transition">{sub.name}</h3>
+                          <p className="text-gray-500 text-sm line-clamp-2 mb-4 flex-grow">{sub.theory.join(', ')}</p>
+                          <div className="pt-4 border-t border-gray-50 flex items-center text-sm font-medium text-blue-500 mt-auto">
+                            Xem chi tiết <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition"/>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <footer className="bg-white border-t py-8 text-center text-gray-400 text-sm">
+                <p>© 2024 Lộ Trình Dược Sĩ. Ứng dụng hỗ trợ học tập miễn phí.</p>
+              </footer>
+            </div>
+          );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
